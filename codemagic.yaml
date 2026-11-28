@@ -1,40 +1,37 @@
+# WerewolfID 狼人杀身份助手 — Codemagic 构建配置
+# 项目：原生 Android (Kotlin)，package com.wolfid，AGP 8.5.2 / Kotlin 1.9.24
 workflows:
-  native-android:
-    name: Native Android
-    max_build_duration: 120
-    instance_type: mac_mini_m2
+  android-build:
+    name: WerewolfID Android
+    max_build_duration: 60
+    instance_type: linux
+
     environment:
-      android_signing:
-        - keystore_reference
-      groups:
-        - google_play
       vars:
-        PACKAGE_NAME: "io.codemagic.sample.androidnative"
+        GRADLE_VERSION: "8.7"   # AGP 8.5 最低要求 Gradle 8.7
+
     scripts:
-      - name: Set Android SDK location
-        script: | 
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
-      - name: Build Android release
-        script: | 
-          LATEST_GOOGLE_PLAY_BUILD_NUMBER=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME")
-          if [ -z $LATEST_GOOGLE_PLAY_BUILD_NUMBER ]; then
-              # fallback in case no build number was found from google play. Alternatively, you can `exit 1` to fail the build
-              UPDATED_BUILD_NUMBER=$BUILD_NUMBER
-          else
-              UPDATED_BUILD_NUMBER=$(($LATEST_GOOGLE_PLAY_BUILD_NUMBER + 1))
-          fi
-          ./gradlew bundleRelease -PversionCode=$UPDATED_BUILD_NUMBER -PversionName=1.0.$UPDATED_BUILD_NUMBER
+      - name: 构建 debug APK
+        script: |
+          set -e
+
+          echo "== Java =="
+          java -version
+
+          echo "== Android SDK =="
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          # AGP 通过 local.properties 定位 SDK，兜底写入
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+
+          echo "== 下载 Gradle ${GRADLE_VERSION} =="
+          curl -sSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o gradle.zip
+          unzip -q gradle.zip
+          export PATH="$PWD/gradle-${GRADLE_VERSION}/bin:$PATH"
+          gradle --version
+
+          echo "== 构建 debug APK =="
+          gradle assembleDebug
+
     artifacts:
-      - app/build/outputs/**/*.aab
-    publishing:
-      email:
-        recipients:
-          - user_1@example.com
-          - user_2@example.com
-        notify:
-          success: true
-          failure: false
-      google_play:
-        credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
-        track: internal
-        submit_as_draft: true
+      # debug APK 已用 debug keystore 自动签名，可直接侧载安装
+      - app/build/outputs/apk/debug/*.apk

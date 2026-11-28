@@ -257,10 +257,10 @@ class PcapParser {
     private fun discardByte() { consume(1) }
 
     private fun parseGlobal() {
-        val magic = ((buf[0].toInt() and 0xff) shl 24) or
-                ((buf[1].toInt() and 0xff) shl 16) or
-                ((buf[2].toInt() and 0xff) shl 8) or
-                (buf[3].toInt() and 0xff)
+        val magic = ((buf[0].toLong() and 0xffL) shl 24) or
+                ((buf[1].toLong() and 0xffL) shl 16) or
+                ((buf[2].toLong() and 0xffL) shl 8) or
+                (buf[3].toLong() and 0xffL)
         bigEndian = when (magic) {
             0xa1b2c3d4 -> true
             0xd4c3b2a1 -> false
